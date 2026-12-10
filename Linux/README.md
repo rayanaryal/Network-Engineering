@@ -1,9 +1,8 @@
-
 # Linux — Foundations, Commands and System Administration
 
 Beginner-friendly Linux study notes covering the Linux kernel, GNU utilities, UNIX history, Ubuntu, terminal commands, file management, users, and system administration.
 
-These notes are based on lecture material and practical learning using Ubuntu in VMware Fusion.
+These notes are based on lecture material and practical learning using Ubuntu in VMware Fusion, and hands-on work in my home lab (Proxmox server, Debian containers and a Rocky Linux VM).
 
 ---
 
@@ -48,8 +47,16 @@ These notes are based on lecture material and practical learning using Ubuntu in
 - [31. Linux Shell and Windows Command Prompt](#31-linux-shell-and-windows-command-prompt)
 - [32. Basic Security Notes](#32-basic-security-notes)
 - [33. Practical Command Reference](#33-practical-command-reference)
-- [34. Historical Claims to Verify](#34-historical-claims-to-verify)
+- [34. Historical Claims Checked](#34-historical-claims-checked)
 - [35. Learning Checklist](#35-learning-checklist)
+- [36. Disks and Device Names](#36-disks-and-device-names)
+- [37. Partitions, Mount Points and File Systems](#37-partitions-mount-points-and-file-systems)
+- [38. Logs](#38-logs)
+- [39. Manual Page Sections](#39-manual-page-sections)
+- [40. Shell Skills](#40-shell-skills)
+- [41. The Red Hat Family (Rocky Linux)](#41-the-red-hat-family-rocky-linux)
+- [42. Virtualisation (Proxmox)](#42-virtualisation-proxmox)
+- [43. Hardware Information Commands](#43-hardware-information-commands)
 
 ---
 
@@ -1443,9 +1450,11 @@ vi Nepal.txt
 
 ## 30. Important Configuration Files
 
-My lecture notes include a reference to `More /etc/logins/defs`.
+My lecture notes include a reference to `More /etc/logins/defs`. The correct path is **`/etc/login.defs`** (no "s", with a dot). It holds default settings for user accounts, such as password-ageing rules and UID ranges.
 
-The exact path and command are unclear from the supplied notes, so this reference should be checked against the original lecture material before using it.
+```bash
+more /etc/login.defs
+```
 
 On Ubuntu, commonly encountered account-related files include:
 
@@ -1455,6 +1464,7 @@ On Ubuntu, commonly encountered account-related files include:
 | `/etc/shadow` | Protected password-hash and password-aging information |
 | `/etc/group` | Group information |
 | `/etc/sudoers` | Configuration controlling `sudo` permissions |
+| `/etc/login.defs` | Default settings for new user accounts |
 
 To read files, use suitable commands and permissions. For example:
 
@@ -1567,20 +1577,18 @@ Do not assume that being able to see a file means you are allowed to modify it. 
 
 ---
 
-## 34. Historical Claims to Verify
+## 34. Historical Claims Checked
 
-Some historical details in the original lecture notes need further confirmation.
+Some historical details in my original lecture notes needed confirmation. Checked answers:
 
-Before using these details in an assignment or examination, check the lecture slides or a reliable historical source:
-
-- The exact list of people credited with early UNIX development.
-- The description of an unnamed program developed in 1969.
-- The claim that Brian Kernighan evaluated that program for client and networking purposes.
-- The claim that Red Hat created the world's first Linux distribution in 1994.
-- The precise relationship between the early Linux kernel releases and the first distributions.
-- The exact file path written as `/etc/logins/defs`.
-
-These points have been flagged because the supplied notes do not provide enough evidence to establish them precisely. The rest of this README organises the supplied learning topics and provides practical command examples.
+| Claim in my notes | What is correct |
+|---|---|
+| Who developed early UNIX | **Ken Thompson and Dennis Ritchie** at Bell Labs, starting in 1969 |
+| The "unnamed program" from 1969 | Most likely UNIX itself. It was first called **"Unics"**, a joke on the older **Multics** system; the name is usually credited to **Brian Kernighan** |
+| Brian Kernighan evaluated that program for client and networking purposes | Not accurate. Kernighan is best known for naming Unics and for co-writing *The C Programming Language* with Dennis Ritchie |
+| Red Hat created the world's first Linux distribution in 1994 | **Not correct.** Earlier distributions include **MCC Interim Linux** and **SLS** (1992), and **Slackware** and **Debian** (1993). Red Hat's first release came in late 1994 |
+| Early kernel releases vs first distributions | The first distributions (1992–1993) packaged the early 0.9x kernels with GNU tools, so users did not have to assemble everything themselves |
+| `/etc/logins/defs` | The correct file is **`/etc/login.defs`** (see section 30) |
 
 ---
 
@@ -1588,30 +1596,286 @@ These points have been flagged because the supplied notes do not provide enough 
 
 Use this checklist to track your progress through Linux fundamentals.
 
-- [ ] Explain the difference between the Linux kernel and a Linux distribution.
+- [x] Explain the difference between the Linux kernel and a Linux distribution.
 - [ ] Describe the historical relationship between UNIX and Linux.
-- [ ] Explain the role of GNU utilities.
-- [ ] Understand the purpose of the kernel.
-- [ ] Identify important directories in the Linux file system.
-- [ ] Use `pwd`, `ls`, and `cd`.
-- [ ] Create files with `touch` and `echo`.
+- [x] Explain the role of GNU utilities.
+- [x] Understand the purpose of the kernel.
+- [x] Identify important directories in the Linux file system.
+- [x] Use `pwd`, `ls`, and `cd`.
+- [x] Create files with `touch` and `echo`.
 - [ ] Copy, move, rename, and remove files.
-- [ ] Display file contents with `cat`, `more`, or `less`.
+- [x] Display file contents with `cat`, `more`, or `less`.
 - [ ] Search for files with `find`.
 - [ ] Search text with `grep`.
 - [ ] Use `history` and understand its limitations.
 - [ ] Check the date, time, and system information.
-- [ ] Explain the difference between normal and root users.
-- [ ] Use `sudo` appropriately.
-- [ ] Install and update software with APT.
-- [ ] Find command documentation using `man` and `--help`.
-- [ ] Create and edit files using Nano or `vi`.
+- [x] Explain the difference between normal and root users.
+- [x] Use `sudo` appropriately.
+- [x] Install and update software with APT.
+- [x] Find command documentation using `man` and `--help`.
+- [x] Create and edit files using Nano or `vi`.
 - [ ] Explain why file paths and permissions matter.
 - [ ] Recognise common Linux security risks.
+- [x] Identify disks and partitions with `lsblk` (sda, nvme0n1, loop, md).
+- [x] Mount and unmount file systems, and use `/etc/fstab`.
+- [x] Explain `/boot`, `/`, `swap` and choose file systems (ext4, xfs).
+- [x] Read logs with `tail` and `journalctl`.
+- [x] Use loops, variables, pipes, `;` and `&&`.
+- [x] Install Rocky Linux with manual partitioning.
+- [x] Build and repair a RAID 5 array with `mdadm`.
+- [ ] Explain LVM and create a logical volume.
+- [ ] Set up an NTP server with chrony.
+
+---
+
+## 36. Disks and Device Names
+
+In Linux, hardware appears as special files in `/dev` (devices).
+
+| Name | Meaning |
+|---|---|
+| `sda`, `sdb` | SATA / USB / SCSI disks, lettered in the order they are detected (`sd` = SCSI disk) |
+| `sda1` | Partition 1 on disk `sda` |
+| `nvme0n1` | NVMe disk: controller 0, namespace 1 |
+| `nvme0n1p1` | Partition 1 on that NVMe disk (`p` = partition) |
+| `loop0` | A loop device: a file pretending to be a disk |
+| `md0` | A software RAID array (`md` = multiple disk) |
+
+**Full forms:**
+- **NVMe**: Non-Volatile Memory Express (fast SSDs connected through PCIe)
+- **PCIe**: Peripheral Component Interconnect Express (the fast "highway" on the motherboard)
+
+```bash
+lsblk            # disks and partitions as a tree, with sizes and mount points
+lsblk -f         # adds the file system type (ext4, xfs…)
+ls -l /dev/sda   # first letter "b" = block device (a disk)
+```
+
+**Key lesson:** never guess a disk name. On a machine with an NVMe system disk, a USB stick can be `sda`. Always check `lsblk` and the **SIZE** column before formatting or wiping.
+
+---
+
+## 37. Partitions, Mount Points and File Systems
+
+### Mounting
+
+Linux has no drive letters. A disk or partition is **mounted** (attached) to a folder called a **mount point**.
+
+```bash
+mount /dev/sda1 /mnt/usbnas   # attach
+umount /mnt/usbnas            # detach (spelled umount, no "n")
+df -h                         # what is mounted and how full
+```
+
+- `/mnt` is for disks mounted by hand; `/media` is where desktops auto-mount USB sticks.
+- Mounting onto a folder that already has files **hides** them until you unmount.
+- `/etc/fstab` mounts disks automatically at boot. Using `LABEL=` survives name changes (sda → sdb); `nofail` lets the system boot even if the disk is missing:
+
+```text
+LABEL=nasdata  /mnt/usbnas  ext4  defaults,nofail  0  2
+```
+
+### Typical server partitions
+
+| Mount point | Typical size | Purpose |
+|---|---|---|
+| `/boot` | ~1 GiB | Kernel and bootloader files |
+| `/` | Most of the disk | The operating system |
+| `swap` | 1–4 GiB | Extra "RAM" on disk (not a real folder) |
+| `/home` | Optional | Users' personal files |
+| `/var` | Optional | Logs, websites, databases (things that grow) |
+| `biosboot` | 1 MiB | Helper partition for GPT disks on older BIOS PCs |
+
+**Why separate partitions?** If logs fill `/var`, the OS in `/` still has space. Reinstalling the OS can leave `/home` untouched.
+
+### File systems
+
+| File system | Notes |
+|---|---|
+| **ext4** | Default on Debian / Ubuntu |
+| ext3, ext2 | Older versions (ext2 has no journal) |
+| **xfs** | Default on Red Hat / Rocky / CentOS; good for big files and disks |
+| **vfat** | FAT32 family; works on Windows, Mac and Linux; used for `/boot/efi` |
+| **swap** | Virtual memory, not a normal file system |
+
+**Journal:** a small diary of changes written before they happen, so the disk repairs itself quickly after a power cut.
+
+### Standard partition vs LVM
+
+- **Standard partition:** fixed slices of a disk.
+- **LVM (Logical Volume Manager):** pools one or more disks together and cuts flexible "logical" volumes from the pool, which can be resized later. "Logical" means a software layer decides where data lives, not a fixed spot on the disk.
+
+---
+
+## 38. Logs
+
+Logs are diary files where Linux and programs record events with a date and time. Most live in `/var/log`.
+
+| Log | Records |
+|---|---|
+| `/var/log/auth.log` | Logins, failed passwords, `sudo` use |
+| `/var/log/syslog` | General system messages |
+| `/var/log/nginx/access.log` | Every website visit |
+| `/var/log/dpkg.log` | Software installed or updated |
+
+```bash
+sudo tail -n 20 /var/log/syslog      # last 20 lines
+sudo tail -f /var/log/auth.log       # watch live (Ctrl + C to stop)
+journalctl -b -p err                 # errors since the last boot (systemd journal)
+journalctl -u nginx                  # logs for one service
+```
+
+**Troubleshooting rule:** the first question is always "what do the logs say?"
+
+---
+
+## 39. Manual Page Sections
+
+Manual pages are stored in `/usr/share/man`, split into numbered sections.
+
+| Section | Contents | Example |
+|---|---|---|
+| 1 | User commands | `man ls` |
+| 5 | Configuration file formats | `man 5 fstab` |
+| 8 | Administration commands | `man mdadm` |
+
+```bash
+man 5 fstab      # the manual for the fstab FILE, not a command
+apropos raid     # search all manual descriptions (same as man -k)
+```
+
+Inside `man`: `Space` = next page, `/word` = search, `q` = quit.
+
+Reading the raw files in a browser shows formatting code; use `man` in the terminal instead.
+
+---
+
+## 40. Shell Skills
+
+### Variables and loops
+
+```bash
+for i in 1 2 3 4 5; do truncate -s 100M disk$i.img; done
+```
+
+- `for i in 1 2 3 4 5` repeats with `i` = 1, 2, 3, 4, 5
+- `$i` is replaced by the current number → `disk1.img` … `disk5.img`
+- **Mistake I made:** typing `$1` (number one) instead of `$i` (letter i). `$1` is a different variable (a script's first argument) and was empty, so the shell looked for `disk.img`.
+
+### Joining commands
+
+| Symbol | Meaning |
+|---|---|
+| `\|` (pipe) | Send one command's output into the next: `losetup -a \| sort` |
+| `;` | Run the next command no matter what |
+| `&&` | Run the next command only if the previous one succeeded |
+| `>` | Write output to a file (replaces it) |
+| `>>` | Append output to a file |
+
+### Paths and navigation
+
+| Symbol | Meaning |
+|---|---|
+| `/` | Root of the whole file system |
+| `~` | My home folder (`/home/user`, or `/root` for root) |
+| `..` | One folder up |
+| `cd /` | Jump to the root from anywhere |
+
+- A **relative path** (`disk1.img`) is looked for in the current folder; an **absolute path** (`/root/raidlab/disk1.img`) works from anywhere.
+- Going up (`cd ..`) is easy because a folder has one parent; going down needs the exact name. Run `ls` first.
+- You cannot unmount or delete a folder while you are inside it. Run `cd ~` first.
+
+### Keyboard tricks
+
+| Key | Does |
+|---|---|
+| `Tab` | Auto-complete names (press twice to list choices) |
+| `↑` | Recall the last command, to fix a typo |
+| `Ctrl + L` | Clear the screen (same as `clear`; Windows uses `cls`) |
+| `Ctrl + C` | Stop the running command |
+
+### Options
+
+Single-letter options can be combined: `ls -l -h` = `ls -lh`. `-h` usually means human-readable (`ls -lh`, `df -h`, `free -h`).
+
+---
+
+## 41. The Red Hat Family (Rocky Linux)
+
+- **Red Hat Enterprise Linux (RHEL):** a commercial distribution by Red Hat (owned by IBM). The software is free under the GPL; companies pay for support.
+- **Rocky Linux:** a free rebuild of RHEL's source code, the replacement for CentOS (CentOS 7 reached end of life in 2024).
+- Red Hat is a major contributor to the Linux kernel, and keeps one kernel version stable for each RHEL release (RHEL 9 uses kernel 5.14).
+
+| Task | Debian / Ubuntu | Red Hat / Rocky |
+|---|---|---|
+| Install software | `apt install` | `dnf install` |
+| Admin group | `sudo` | `wheel` |
+| Default file system | ext4 | xfs |
+| Firewall tool | `ufw` / nftables | `firewall-cmd` |
+
+```bash
+uname -r          # kernel version, e.g. 5.14.0-…el9… (el9 = Enterprise Linux 9)
+sudo -i           # become root (prompt changes from $ to #)
+exit              # back to the normal user
+```
+
+- `/root/anaconda-ks.cfg` records every choice made in the installer (the `part` lines show the partition plan). **Do not share it**: it contains password hashes.
+- The first `sudo` shows a warning ("With great power comes great responsibility"). That is normal.
+- **Best practice:** do not allow root SSH login with a password. Log in as a normal admin user and use `sudo`.
+
+---
+
+## 42. Virtualisation (Proxmox)
+
+| Type | Runs on | Examples |
+|---|---|---|
+| **Type 1 hypervisor** (bare-metal) | Directly on the hardware; it is the OS | Proxmox VE, VMware ESXi |
+| **Type 2 hypervisor** (hosted) | As an app on Windows / macOS | VMware Workstation / Fusion, VirtualBox |
+
+- **Proxmox VE** (Proxmox Virtual Environment) = Debian Linux + KVM (VMs) + LXC (containers) + a web interface on port 8006.
+- **VM:** a full virtual computer with its own kernel. **Container (LXC):** shares the host's kernel, lighter and faster. Containers also share the host's clock.
+- `vmbr0` = Virtual Machine Bridge 0, a virtual switch connecting VMs to the real network.
+- **Storage:** `local` = normal folder for ISOs and templates; `local-lvm` = LVM-thin pool holding the VMs' virtual disks.
+- **Snapshot:** a save point; **Rollback** returns the VM to that moment.
+- **ISO:** a whole installation DVD saved as one file.
+- Network cards are named by slot: `ens18` in Proxmox, `ens33` in VMware (`en` = Ethernet, `s` = slot).
+
+---
+
+## 43. Hardware Information Commands
+
+```bash
+nproc                                  # number of CPU threads
+lscpu                                  # model, sockets, cores, threads per core
+grep -c -E 'vmx|svm' /proc/cpuinfo    # > 0 means hardware virtualisation is on
+free -h                                # RAM (look at "available")
+df -h                                  # disk space
+lspci                                  # devices on the PCIe bus
+```
+
+| Term | Meaning |
+|---|---|
+| Socket | The motherboard slot a CPU chip sits in |
+| Core | A worker inside the CPU |
+| Thread | A line of work a core handles (Hyper-Threading = 2 per core) |
+
+**Lesson:** `grep -c` counts **lines**. On Intel CPUs each CPU has two lines containing `vmx` (`flags` and `vmx flags`), so 6 threads showed as 12. Confirm with `nproc`.
+
+### More full forms
+
+| Term | Meaning |
+|---|---|
+| GNU | GNU's Not Unix (a recursive acronym) |
+| LVM | Logical Volume Manager |
+| RAID | Redundant Array of Independent Disks |
+| mdadm | Multiple Disk ADMin |
+| NTP | Network Time Protocol (UDP port 123) |
+| DNS | Domain Name System |
+| PVE | Proxmox Virtual Environment |
+| dnf | Package manager for the Red Hat family |
 
 ---
 
 **End of Linux study notes**
 
-*Keep practising the commands in your Ubuntu virtual machine. Always check your current directory and understand a command before running it with administrative privileges.*
-````
+*Keep practising the commands in my Ubuntu virtual machine and home lab. Always check your current directory and understand a command before running it with administrative privileges.*
