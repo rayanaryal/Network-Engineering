@@ -1,6 +1,6 @@
 # Interfaces and Cables
 
-> Notes covering Ethernet, network protocols and standards, bits and bytes, Ethernet cabling, UTP cables, fibre-optic cabling, cable standards, Auto MDI-X, and key quiz concepts.
+> Notes covering Ethernet, network protocols and standards, bits and bytes, Ethernet cabling, UTP cables, fibre-optic cabling, cable standards, Auto MDI-X, and key quiz concepts. Part 2 (sections 44–51) adds MDI/MDI-X details, console cables, duplex, and checks on my own lab hardware.
 
 ---
 
@@ -1169,3 +1169,253 @@ The biggest lessons from this topic are:
 20. Understanding cables and interfaces is the foundation for troubleshooting higher-level networking problems.
 
 > **Before troubleshooting VLANs, STP, routing or DHCP, always make sure the physical connection and interface technology make sense first.**
+
+---
+
+# PART 2: Extra Notes From My Lab and Revision
+
+---
+
+# 44. MDI, MDI-X and Auto MDI-X in Detail
+
+## 44.1 Full forms
+
+| Term | Full form | Sends (TX) on | Receives (RX) on | Used by |
+| ---- | --------- | ------------- | ---------------- | ------- |
+| **MDI** | Medium Dependent Interface | Pins **1, 2** | Pins 3, 6 | PCs, routers, servers, firewalls |
+| **MDI-X** | Medium Dependent Interface **Crossover** | Pins **3, 6** | Pins 1, 2 | Switches (and old hubs) |
+| **Auto MDI-X** | Automatic MDI / MDI-X | Either, chosen automatically | Either | Most modern ports |
+
+- **Medium** = the cable. **Dependent Interface** = the port that plugs into it. **X** = crossover, built **inside** the port.
+- A switch port is MDI-X: the crossing is already done inside, which is why PC → switch works with a plain straight-through cable.
+
+## 44.2 Where Auto MDI-X lives
+
+> **Auto MDI-X is a feature of the PORT, not the cable.**
+
+With Auto MDI-X, **both** straight-through and crossover cables work for **any** connection.
+
+## 44.3 How a port decides
+
+1. While **nothing is connected**, the port flips between MDI and MDI-X at slightly **random** timings, listening for the other side.
+2. At some moment one end is on MDI and the other on MDI-X, so they hear each other.
+3. Both ends **lock** into that mode and stay there.
+
+The timing is random on purpose, so two ports don't keep flipping in step forever and never meet.
+
+## 44.4 The Cisco catch
+
+- On Cisco switches, Auto MDI-X depends on **auto-negotiation**.
+- If you **hard-set speed and duplex** on a port, Auto MDI-X can stop working.
+- Interface command (on by default on most modern models):
+
+```text
+Switch(config)# interface g0/1
+Switch(config-if)# speed auto
+Switch(config-if)# duplex auto
+Switch(config-if)# mdix auto
+```
+
+---
+
+# 45. Pin Cheat Sheet
+
+```text
+PC / router / server (MDI)      Switch (MDI-X)
+TX 1,2 ─────────────────────►   RX 1,2
+RX 3,6 ◄─────────────────────   TX 3,6
+       straight-through cable
+```
+
+| Connection | Same TX pins? | Old-style cable |
+| ---------- | ------------- | --------------- |
+| PC → switch | No (1,2 vs 3,6) | Straight-through |
+| Router → switch | No | Straight-through |
+| PC → router | **Yes** (both 1,2) | **Crossover** |
+| Router → router | Yes | Crossover |
+| Switch → switch | Yes (both 3,6) | Crossover |
+| PC → PC | Yes | Crossover |
+
+**Groups:** PCs, routers, servers and firewalls are one group (MDI); switches and hubs are the other (MDI-X).
+Different groups → straight-through. Same group → crossover.
+
+**Memory trick:** "**S**witch **S**ends on **3 and 6**."
+
+**Flashcard:** In a FastEthernet connection, a switch transmits data on which pins? → **3 and 6**
+
+---
+
+# 46. Rollover (Console) Cable
+
+A third type of copper cable, used **only for managing a device**, not for data:
+
+| Cable | Pins | Used for |
+| ----- | ---- | -------- |
+| Straight-through | 1→1, 2→2 … | Data, different device types |
+| Crossover | 1↔3, 2↔6 | Data, same device types |
+| **Rollover / console** | 1→8, 2→7 … 8→1 (fully reversed) | Laptop → **console port** of a router, switch or firewall |
+
+- Modern version: a **USB-to-RJ45 console cable** (the one I used on my WatchGuard).
+- Console speed: Cisco usually **9600** baud; my WatchGuard used **115200**.
+- The console is the "emergency door": it still works when the network config is broken.
+
+---
+
+# 47. Speed, Duplex and Auto-Negotiation
+
+| Term | Meaning |
+| ---- | ------- |
+| **Half duplex** | Send OR receive, one at a time (like a walkie-talkie); collisions possible |
+| **Full duplex** | Send AND receive at the same time; no collisions |
+| **Auto-negotiation** | Both ends agree on the best speed and duplex automatically |
+| **Duplex mismatch** | One side full, the other half → slow link, **late collisions** and errors |
+
+- 10BASE-T and 100BASE-T: separate pairs for sending and receiving.
+- **1000BASE-T uses all 4 pairs in BOTH directions at the same time** (that's how it reaches 1 Gbps on the same cable).
+- Best practice: leave speed and duplex on **auto** at both ends, or set them the same at both ends.
+
+---
+
+# 48. Lab Check: Seeing This on My Own Hardware
+
+## 48.1 Linux (pve01 and fw01)
+
+```bash
+ip -br link
+# ip      → network tool
+# -br     → brief: one line per interface
+# link    → the network cards themselves (Layer 1 and 2): up/down + MAC address
+```
+
+On **pve01**, most entries are virtual:
+
+| Name | What it is |
+| ---- | ---------- |
+| `lo` | Loopback (the machine talking to itself) |
+| **`nic0`** | **The real network card** (the port on the back of the HP) |
+| `vmbr0` | Virtual bridge (virtual switch) for VMs and containers |
+| `veth…` | Virtual cable into a container |
+| `tap…` | Virtual cable into a VM |
+| `fwbr…`, `fwpr…`, `fwln…` | Proxmox firewall plumbing |
+
+```bash
+ethtool nic0
+# ethtool → show a network card's details (speed, duplex, auto-negotiation, MDI-X)
+# nic0    → pve01's real card (on fw01 use: sudo ethtool ens32)
+
+ethtool nic0 | grep -i -E "speed|duplex|auto-neg|mdi"
+# grep -i -E → show only the lines I care about (-i = ignore case)
+```
+
+**What my lab showed:**
+
+| Machine | MDI-X line | Meaning |
+| ------- | ---------- | ------- |
+| pve01 (HP server, `nic0`) | shows **auto** | Auto MDI-X is on |
+| fw01 (old WatchGuard, `ens32`) | `MDI-X: off (auto)` | Auto MDI-X is **on**; it checked and decided **no swap** was needed |
+
+| ethtool says | Meaning |
+| ------------ | ------- |
+| `off (auto)` | Auto mode on, currently not swapped (normal MDI) |
+| `on (auto)` | Auto mode on, currently swapped (MDI-X) |
+| `off` / `on` (no "auto") | The driver only reports the current state |
+| `Unknown` | The driver doesn't report MDI-X |
+
+The key line is also **`Auto-negotiation: on`**: Auto MDI-X works together with it.
+
+## 48.2 "Link" means Layers 1 and 2
+
+- `ip link` → the **card and its connection**: up/down, MAC address.
+- `ip addr` → the **IP addresses** on it (Layer 3).
+- Cisco: "**line protocol is up**" / "link up" = the cable is connected and working, before any IP is involved.
+
+## 48.3 Don't force the wrong mode remotely ⚠️
+
+```bash
+sudo ethtool -s ens32 mdix on
+# -s → SET a setting (here: force MDI-X on). Options: on, off, auto
+# DON'T do this on a port you're connected through!
+```
+
+Forcing the wrong mode makes both ends send on the same pins → they can't hear each other → **the link drops**. If you're SSH'd in through that port, you **cut yourself off** and need the **console cable** to fix it.
+
+## 48.4 On the Mac
+
+```bash
+ifconfig -l
+# list all network interface names (lo0, en0, en4, bridge0, awdl0, utun…)
+
+networksetup -listallhardwareports
+# friendly names → device names (e.g. Wi-Fi = en0, Ethernet Adapter = en4)
+
+ifconfig en0
+# details for one interface: "status: active", "media: autoselect", inet = IP address
+```
+
+| Mac name | Usually |
+| -------- | ------- |
+| `lo0` | Loopback |
+| `en0` | Wi-Fi |
+| `en4`, `en5`… | Ethernet / USB adapter / Thunderbolt ports |
+| `bridge0` | Thunderbolt bridge |
+| `awdl0` | AirDrop |
+| `utun…` | VPN tunnels |
+
+- `media: autoselect` = speed/duplex negotiated automatically.
+- macOS **does not show MDI-X**. Use `ethtool` on Linux for that.
+
+---
+
+# 49. Troubleshooting Order (Layer 1 First)
+
+```text
+1. Is the cable plugged in at both ends? Are the port lights on?
+2. ip -br link / show interfaces status → is the link UP?
+3. ethtool / show interfaces → correct speed and full duplex?
+4. Right cable type for old gear? (Auto MDI-X fixes this on modern gear)
+5. Distance within the limit? (UTP max 100 m)
+6. THEN check VLANs, IP addresses, routing, DNS…
+```
+
+Real lesson from my lab: my camera "wasn't found" because of a **faulty patch cable**, a Layer 1 problem. Check the physical layer first!
+
+---
+
+# 50. Revision Quiz (MDI / Auto MDI-X)
+
+| # | Question | Answer |
+| - | -------- | ------ |
+| 1 | What does MDI stand for? | Medium Dependent Interface |
+| 2 | What does the X in MDI-X mean? | Crossover |
+| 3 | FastEthernet: which pins does a PC send on? | 1 and 2 |
+| 4 | FastEthernet: which pins does a switch send on? | 3 and 6 |
+| 5 | Old gear, PC → switch cable? | Straight-through |
+| 6 | Old gear, switch → switch cable? | Crossover |
+| 7 | Old gear, PC → router cable? | Crossover |
+| 8 | Where does Auto MDI-X live? | In the port |
+| 9 | Two Auto MDI-X switches + straight-through cable? | They work normally |
+| 10 | How many wires in a UTP cable? | 8 |
+| 11 | Pairs used by 10/100 Mbps Ethernet? | 2 |
+| 12 | Pairs used by gigabit Ethernet? | 4 |
+| 13 | Linux command for speed, duplex and MDI-X? | `ethtool` |
+| 14 | pve01's real network card name? | `nic0` |
+| 15 | `MDI-X: off (auto)` means? | Auto is on; it chose not to swap |
+| 16 | Unplugged Auto MDI-X port does what? | Flips between MDI and MDI-X at random timings (**I got this one wrong**) |
+| 17 | What can stop Auto MDI-X on Cisco? | Hard-setting speed and duplex |
+| 18 | Cisco command to enable it? | `mdix auto` |
+| 19 | What does "link" mean in `ip link`? | The card and its connection (Layers 1 and 2) |
+| 20 | Why is forcing the wrong mode on fw01's lab port risky? | The link drops and I could cut off my own SSH session |
+
+**My score: 19/20**
+
+---
+
+# 51. Small Corrections and Extra Details
+
+- **100BASE-T** is usually called **100BASE-TX** (the Fast Ethernet standard over 2 pairs).
+- **Multimode transmitters:** the exam material says **LED-based**. Many modern multimode SFPs actually use a cheap laser called a **VCSEL**, but answer "LED" for the CCNA.
+- **1000BASE-LX** works on both multimode (up to 550 m) and single-mode (up to 5 km).
+- **SFP+** is the 10 Gbps version of SFP.
+- Speeds are in **bits** per second (Mbps); file sizes are usually in **bytes** (MB). 100 Mbps ≈ 12.5 MB/s.
+
+> **Lab rule:** Before blaming VLANs, routing or DNS, check the cable, the link lights and `ip -br link`.
