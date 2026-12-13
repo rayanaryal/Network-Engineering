@@ -203,10 +203,11 @@ An Ethernet frame is the Layer 2 PDU used by Ethernet networks.
 A simplified Ethernet frame can be represented as:
 
 ```text
-+----------+-----+----------+----------+-------------+------+
-| Preamble | SFD | Dest MAC | Src MAC  | Type/Length | FCS  |
-+----------+-----+----------+----------+-------------+------+
-    7 B      1 B     6 B        6 B          2 B        4 B
++----------+-----+----------+----------+-------------+-------------+------+
+| Preamble | SFD | Dest MAC | Src MAC  | Type/Length |   Payload   | FCS  |
++----------+-----+----------+----------+-------------+-------------+------+
+    7 B      1 B     6 B        6 B          2 B       46–1500 B     4 B
+|<-- not counted ->|<------------ Ethernet frame (64–1518 bytes) ------------>|
 ```
 
 The major components are:
@@ -220,6 +221,22 @@ The major components are:
 7. Frame Check Sequence (FCS)
 
 ---
+Why the minumum is 64 bytes
+---
+
+Dest MAC  6
+
+Src MAC   6
+
+Type      2
+
+Payload  46   ← minimum payload
+
+FCS       4
+
+Total    64 bytes ✅
+-
+
 
 ## 5.1 Preamble and SFD
 
@@ -513,8 +530,11 @@ Important sizes:
 | Destination MAC | 6 bytes |
 | Source MAC      | 6 bytes |
 | Type/Length     | 2 bytes |
+| Payload         | 46–1500 bytes 
 | FCS             | 4 bytes |
 
+Frame size (Destination MAC → FCS): **64 bytes minimum, 1518 bytes maximum**.
+Preamble and SFD are **not counted** in the frame size.
 ---
 
 # 6. Ethernet Standards
