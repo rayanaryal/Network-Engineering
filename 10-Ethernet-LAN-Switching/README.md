@@ -1,4 +1,3 @@
-
 # Ethernet LAN Switching
 
 This section contains my study notes, concepts, commands, observations, and practical understanding of **Ethernet LAN Switching**.
@@ -14,21 +13,24 @@ The main focus is understanding how Ethernet networks operate at **OSI Layer 1 a
 3. [LANs](#3-lans)
 4. [OSI Model – PDUs](#4-osi-model--pdus)
 5. [Ethernet Frame](#5-ethernet-frame)
-   - [Preamble and SFD](#51-preamble-and-sfd)
-   - [Ethernet Frame Minimum Size](#52-ethernet-frame-minimum-size)
-   - [Destination and Source MAC](#53-destination-and-source-mac)
-   - [Type / Length](#54-type--length)
-   - [Frame Check Sequence](#55-frame-check-sequence-fcs)
+   - [5.1 Preamble and SFD](#51-preamble-and-sfd)
+   - [5.2 Ethernet Frame Minimum Size](#52-ethernet-frame-minimum-size)
+   - [5.3 Destination and Source MAC](#53-destination-and-source-mac)
+   - [5.4 Type / Length](#54-type--length)
+   - [5.5 Frame Check Sequence (FCS)](#55-frame-check-sequence-fcs)
 6. [Ethernet Standards](#6-ethernet-standards)
 7. [MAC Addresses](#7-mac-addresses)
 8. [Decimal and Hexadecimal](#8-decimal-and-hexadecimal)
 9. [Ethernet LAN Switching](#9-ethernet-lan-switching)
 10. [ARP](#10-arp)
-11. [ARP Request](#11-arp-request)
-12. [Ping](#12-ping)
-13. [Useful Cisco Commands](#13-useful-cisco-commands)
+11. [Ping](#11-ping)
+12. [Useful Cisco Commands](#12-useful-cisco-commands)
+13. [Practical Ethernet Switching Workflow](#13-practical-ethernet-switching-workflow)
 14. [Key Takeaways](#14-key-takeaways)
 15. [Troubleshooting Mental Model](#15-troubleshooting-mental-model)
+16. [Quick Revision Sheet](#16-quick-revision-sheet)
+17. [Core Commands](#17-core-commands)
+18. [Key Lesson](#18-key-lesson)
 
 ---
 
@@ -40,7 +42,7 @@ At Layer 1, data is represented as:
 
 ```text
 0 and 1
-````
+```
 
 Layer 1 does not understand:
 
@@ -92,6 +94,27 @@ Data Link Layer
         +---- LLC
         |
         +---- MAC
+```
+
+### LLC and MAC sublayers
+
+| Sublayer | Full form | IEEE standard | Position | Main job |
+|---|---|---|---|---|
+| **LLC** | **Logical Link Control** | 802.2 | Upper half (talks to Layer 3) | Identifies **which Layer 3 protocol** is inside the frame (e.g. IPv4 or IPv6), and can offer flow and error control |
+| **MAC** | **Media Access Control** | 802.3 (Ethernet) | Lower half (talks to Layer 1) | **MAC addresses**, building the **frame**, the **FCS** error check, and controlling **access to the cable** |
+
+**Easy way to remember:**
+
+- **LLC** looks **up** → "which Layer 3 protocol am I carrying?"
+- **MAC** looks **down** → "who am I sending to, and how do I get onto the cable?"
+
+**In real Ethernet today**, LLC's main job is done by the **Type field** in the frame header (e.g. `0x0800` = IPv4, `0x86DD` = IPv6), so the **MAC** sublayer is the one network engineers work with most.
+
+**🐧 In my lab:**
+
+```bash
+ip link show nic0
+# link/ether xx:xx:xx:xx:xx:xx → the MAC address (MAC sublayer)
 ```
 
 The **MAC (Media Access Control)** portion is particularly important for Ethernet switching.
@@ -214,7 +237,7 @@ The preamble consists of a repeating bit pattern used to allow the receiving dev
 
 ---
 
-## Start Frame Delimiter (SFD)
+### Start Frame Delimiter (SFD)
 
 SFD stands for:
 
@@ -243,7 +266,7 @@ SFD      = 1 byte
 
 ---
 
-# 5.2 Ethernet Frame Minimum Size
+## 5.2 Ethernet Frame Minimum Size
 
 An important Ethernet concept is the minimum Ethernet frame size.
 
@@ -273,7 +296,7 @@ The minimum frame size was historically important for Ethernet collision detecti
 
 ---
 
-# 5.3 Destination and Source MAC
+## 5.3 Destination and Source MAC
 
 Every Ethernet frame contains:
 
@@ -316,7 +339,7 @@ Example:
 
 ---
 
-## Source MAC
+### Source MAC
 
 The source MAC identifies the device that transmitted the Ethernet frame.
 
@@ -329,7 +352,7 @@ Source MAC:
 
 ---
 
-## Destination MAC
+### Destination MAC
 
 The destination MAC identifies the intended Layer 2 destination.
 
@@ -344,7 +367,7 @@ A switch uses the destination MAC address to determine where to forward the fram
 
 ---
 
-# 5.4 Type / Length
+## 5.4 Type / Length
 
 The Ethernet Type/Length field is:
 
@@ -411,7 +434,7 @@ IPv6
 
 ---
 
-# 5.5 Frame Check Sequence (FCS)
+## 5.5 Frame Check Sequence (FCS)
 
 FCS stands for:
 
@@ -461,7 +484,7 @@ Error Detection
 
 ---
 
-# Ethernet Frame Summary
+## Ethernet Frame Summary
 
 A simplified Ethernet frame can be remembered as:
 
@@ -556,7 +579,7 @@ Cisco format:
 
 ---
 
-# MAC Address and OSI Layer
+## MAC Address and OSI Layer
 
 A very important exam concept:
 
@@ -577,7 +600,7 @@ IP address  → Layer 3
 
 ---
 
-# Switch MAC Address Table
+## Switch MAC Address Table
 
 A Layer 2 switch maintains a MAC address table.
 
@@ -610,7 +633,7 @@ The switch can then use this information to make forwarding decisions.
 
 ---
 
-# Dynamically Learned MAC Address
+## Dynamically Learned MAC Address
 
 Switches normally learn MAC addresses dynamically.
 
@@ -632,7 +655,7 @@ This is one of the fundamental mechanisms behind Ethernet switching.
 
 ---
 
-# Clearing Dynamic MAC Addresses
+## Clearing Dynamic MAC Addresses
 
 A dynamic MAC address entry can be cleared from the MAC address table.
 
@@ -674,7 +697,7 @@ Example:
 
 ---
 
-# Hexadecimal
+## Hexadecimal
 
 Hexadecimal is base 16.
 
@@ -719,7 +742,7 @@ represents the EtherType for IPv6.
 
 ---
 
-# Why MAC Addresses Use Hexadecimal
+## Why MAC Addresses Use Hexadecimal
 
 A MAC address contains:
 
@@ -773,7 +796,7 @@ MAC Address Table
 
 ---
 
-# Basic Switching Process
+## Basic Switching Process
 
 Consider:
 
@@ -806,7 +829,7 @@ PC2
 
 ---
 
-# Source MAC Learning
+## Source MAC Learning
 
 When a frame enters a switch:
 
@@ -837,7 +860,7 @@ AAAA.BBBB.CCCC → Fa0/1
 
 ---
 
-# Known Unicast
+## Known Unicast
 
 If the destination MAC is already known:
 
@@ -877,7 +900,7 @@ It does not need to send the frame out every other port.
 
 ---
 
-# Unknown Unicast
+## Unknown Unicast
 
 If the destination MAC is not in the MAC address table, the switch does not yet know where the destination is.
 
@@ -900,7 +923,7 @@ Once the destination responds, the switch can learn its MAC address from the sou
 
 ---
 
-# Broadcast
+## Broadcast
 
 A broadcast Ethernet frame is intended for all devices in the broadcast domain.
 
@@ -922,7 +945,7 @@ Examples of traffic that can involve Layer 2 broadcast behavior include ARP requ
 
 ---
 
-# Important Switching Terms
+## Important Switching Terms
 
 | Term            | Meaning                                            |
 | --------------- | -------------------------------------------------- |
@@ -970,7 +993,7 @@ ARP provides this mapping.
 
 ---
 
-# Why ARP Is Needed
+## Why ARP Is Needed
 
 Applications generally communicate using IP addresses.
 
@@ -986,7 +1009,7 @@ ARP performs this resolution.
 
 ---
 
-# ARP Process
+## ARP Process
 
 Suppose:
 
@@ -1030,7 +1053,7 @@ PC2 responds with its MAC address.
 
 ---
 
-# ARP Request
+## ARP Request
 
 An ARP Request is typically broadcast.
 
@@ -1060,7 +1083,7 @@ The host can then use that MAC address when constructing an Ethernet frame.
 
 ---
 
-# ARP Summary
+## ARP Summary
 
 ```text
 Host knows:
@@ -1122,7 +1145,7 @@ Reply from 192.168.100.102
 
 ---
 
-# What Happens During a Ping?
+## What Happens During a Ping?
 
 Suppose:
 
@@ -1177,7 +1200,7 @@ ICMP
 
 ---
 
-# Ping Is More Than "Just Ping"
+## Ping Is More Than "Just Ping"
 
 When a ping works, several things may have worked correctly.
 
@@ -1337,7 +1360,7 @@ Ping / ICMP
 
 ---
 
-# Physical Layer Check
+## Physical Layer Check
 
 First verify:
 
@@ -1361,7 +1384,7 @@ connected
 
 ---
 
-# VLAN Check
+## VLAN Check
 
 Verify that the port belongs to the expected VLAN.
 
@@ -1381,7 +1404,7 @@ VLAN Name       Status    Ports
 
 ---
 
-# MAC Learning Check
+## MAC Learning Check
 
 After devices communicate, check whether the switch has learned their MAC addresses.
 
@@ -1404,7 +1427,7 @@ This tells us that the switch has associated those MAC addresses with specific i
 
 ---
 
-# ARP Check
+## ARP Check
 
 On an end host, ARP information can be inspected using:
 
@@ -1421,9 +1444,21 @@ IP Address          MAC Address
 
 This helps determine whether the host has resolved an IPv4 address to a MAC address.
 
+**🐧 On Linux** (`arp` may not be installed on Ubuntu, as I found out):
+
+```bash
+ip neigh
+# shows the ARP table: IP address → MAC address (lladdr), e.g. 192.168.50.1 lladdr xx:xx:… REACHABLE
+
+bridge fdb
+# on a Linux bridge (like fw01's br0): the bridge's MAC address table, the Linux version of "show mac address-table"
+```
+
+On the Mac: `arp -a`
+
 ---
 
-# Ping Check
+## Ping Check
 
 Finally:
 
@@ -1464,7 +1499,7 @@ Segments   → Layer 4
 
 ---
 
-# Ethernet
+## Ethernet
 
 Ethernet is primarily associated with:
 
@@ -1482,7 +1517,7 @@ Switches
 
 ---
 
-# MAC Address
+## MAC Address
 
 Remember:
 
@@ -1500,7 +1535,7 @@ AABB.CCDD.EEFF
 
 ---
 
-# Ethernet Frame
+## Ethernet Frame
 
 Remember the major fields:
 
@@ -1526,7 +1561,7 @@ FCS      = 4 bytes
 
 ---
 
-# FCS
+## FCS
 
 Remember:
 
@@ -1544,7 +1579,7 @@ CRC
 
 ---
 
-# Switch
+## Switch
 
 A switch primarily operates at:
 
@@ -1562,7 +1597,7 @@ It then uses the destination MAC address to decide where to forward the frame.
 
 ---
 
-# ARP
+## ARP
 
 Remember:
 
@@ -1582,7 +1617,7 @@ Example:
 
 ---
 
-# Ping
+## Ping
 
 Ping commonly uses:
 
@@ -1630,7 +1665,7 @@ This approach prevents random configuration changes.
 
 ---
 
-# Final Mental Model
+## Final Mental Model
 
 The complete Ethernet communication process can be visualised as:
 
@@ -1678,7 +1713,7 @@ Application
 
 ---
 
-# Quick Revision Sheet
+# 16. Quick Revision Sheet
 
 | Concept                | Remember                   |
 | ---------------------- | -------------------------- |
@@ -1708,7 +1743,7 @@ Application
 
 ---
 
-# Core Commands
+# 17. Core Commands
 
 ```text
 show interfaces status
@@ -1734,7 +1769,7 @@ arp -a
 
 ---
 
-# Key Lesson
+# 18. Key Lesson
 
 The most important thing I want to remember from Ethernet LAN Switching is:
 
@@ -1773,5 +1808,3 @@ This forms the foundation for understanding more advanced topics such as:
 * ACLs
 * NAT
 * Enterprise network troubleshooting
-
-
