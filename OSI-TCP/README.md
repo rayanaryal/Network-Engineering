@@ -941,3 +941,227 @@ When troubleshooting a network, think from the bottom upward:
 > **Start with the physical layer, verify Layer 2, verify Layer 3, then move upward toward transport and applications.**
 
 This layered approach prevents guessing and helps isolate the actual location of a network problem.
+
+
+
+---
+
+# PART 2: Extra Notes From My Revision and Lab
+
+---
+
+## 33. TCP/IP: The 5-Layer (Updated) Model
+
+The TCP/IP model appears in **two versions**. Many books, including Cisco's official CCNA guide, split **Network Access** into **Data Link** and **Physical**:
+
+| OSI (7 layers) | TCP/IP original (4 layers) | TCP/IP updated (5 layers) |
+|---|---|---|
+| 7 Application | Application | 5 Application |
+| 6 Presentation | ↑ | ↑ |
+| 5 Session | ↑ | ↑ |
+| 4 Transport | Transport | 4 Transport |
+| 3 Network | Internet | 3 Network (Internet) |
+| 2 Data Link | Network Access | 2 Data Link |
+| 1 Physical | ↑ | 1 Physical |
+
+**Why split it?** Switches and MAC addresses (Layer 2) and cables and signals (Layer 1) are very different things, so engineers usually talk about them separately.
+
+| # | 5-layer TCP/IP | Device |
+|---|---|---|
+| 5 | Application | — |
+| 4 | Transport | — |
+| 3 | Network (Internet) | Router |
+| 2 | Data Link | Switch |
+| 1 | Physical | Cables, connectors |
+
+**Flashcard:** In the 5-layer TCP/IP model, which layer provides end-to-end communication between hosts across networks using IP addresses and routers? → **Layer 3 (Network / Internet)**
+
+> **Exam tip:** check whether the question says **4, 5 or 7 layers**, then answer with that model's numbers and names.
+
+---
+
+## 34. Correction: OSI Mnemonics
+
+Section 17 has the direction wrong. *"Please Do Not Throw Sausage Pizza Away"* goes **from Layer 1 upward**.
+
+| Direction | Mnemonic | Layers |
+|---|---|---|
+| **1 → 7** (bottom up) | **P**lease **D**o **N**ot **T**hrow **S**ausage **P**izza **A**way | Physical, Data Link, Network, Transport, Session, Presentation, Application |
+| **7 → 1** (top down) | **A**ll **P**eople **S**eem **T**o **N**eed **D**ata **P**rocessing | Application, Presentation, Session, Transport, Network, Data Link, Physical |
+
+---
+
+## 35. Layer 7 Protocols and Their Ports
+
+Layer 7 is the **protocols** that applications use, not the applications themselves. The browser isn't Layer 7; the HTTPS it speaks is.
+
+### What is a port?
+
+```text
+IP address = the building's street address   → which MACHINE
+Port       = the flat number inside it        → which SERVICE on that machine
+```
+
+One machine can run many services, each on its own port. Ports belong to **Layer 4** (TCP/UDP), and Layer 7 protocols use them.
+
+### Ports to memorise
+
+| Port | Protocol | TCP / UDP | Purpose |
+|---|---|---|---|
+| 20 / 21 | FTP | TCP | File transfer (data / control), **not encrypted** |
+| 22 | SSH (+ SFTP, SCP) | TCP | Secure remote login and file copy |
+| 23 | Telnet | TCP | Old remote login, **not encrypted** |
+| 25 | SMTP | TCP | Sending email between mail servers |
+| 53 | DNS | UDP (and TCP) | Names → IP addresses |
+| 67 / 68 | DHCP | UDP | Handing out IP addresses (server / client) |
+| 80 | HTTP | TCP | Web, not encrypted |
+| 110 | POP3 | TCP | Downloading email |
+| 123 | NTP | UDP | Time synchronisation |
+| 143 | IMAP | TCP | Reading email on the server |
+| 161 | SNMP | UDP | Device monitoring |
+| 443 | HTTPS (TLS, formerly SSL) | TCP | Encrypted web |
+| 445 | SMB | TCP | Windows/Samba file sharing |
+| 514 | Syslog | UDP | Sending logs to a log server |
+| 587 | SMTP submission | TCP | Apps/users sending email (with TLS) |
+
+**Memory tricks:** 21 FTP → 22 SSH → 23 Telnet (count up). 445 = "4-4-5, files come alive".
+
+### Layer 7 in my own lab
+
+| My service | Machine | Protocol | Port |
+|---|---|---|---|
+| Achar Sathiko website (nginx) | web01 (192.168.50.20) | HTTP | TCP 80 |
+| NAS file share (Samba) | nas01 (192.168.50.30) | SMB | TCP 445 |
+| Name lookups (dnsmasq) | fw01 (192.168.50.1) | DNS | UDP 53 |
+| Handing out IPs (dnsmasq) | fw01 (192.168.50.1) | DHCP | UDP 67 / 68 |
+| Remote login | fw01, pve01 | SSH | TCP 22 |
+| Copying website files | laptop → web01 | SCP (over SSH) | TCP 22 |
+| Proxmox web page | pve01 (192.168.50.10) | HTTPS | TCP **8006** |
+| System alert mail (Postfix, local only) | pve01 | SMTP | TCP 25 (127.0.0.1) |
+
+- Proxmox uses **8006** instead of the standard 443. Services *can* use non-standard ports, so you have to type `:8006`.
+- I **don't use FTP**: SCP/SFTP over port 22 is the encrypted replacement.
+- My fw01 firewall rule needs **both** the IP and the port:
+
+```text
+ip daddr 192.168.50.30 tcp dport 445 accept
+# ip daddr 192.168.50.30 → the building: nas01
+# tcp dport 445          → the flat: SMB only
+```
+
+### See which services are listening
+
+```bash
+sudo ss -tulpn
+# ss  → socket statistics
+# -t  → TCP   -u → UDP
+# -l  → only listening ports (servers waiting for connections)
+# -p  → show the program (sshd, dnsmasq, smbd, nginx…)
+# -n  → show port numbers instead of names
+```
+
+---
+
+## 36. How DNS Works
+
+DNS is the internet's **phonebook**: it turns **names** into **IP addresses**. Every website visit starts with a DNS lookup.
+
+```text
+① pve01: "Where is google.com?"  → checks /etc/resolv.conf → asks 192.168.50.1
+② fw01 (dnsmasq): checks its CACHE
+③ Not cached → recursive resolver asks a ROOT server: "Who handles .com?"
+④ → the .com (TLD) server: "Who handles google.com?"
+⑤ → google.com's AUTHORITATIVE server: "Here's the IP"
+⑥ The answer comes back and is CACHED along the way (for the TTL)
+```
+
+| Server | Job |
+|---|---|
+| Client | Asks the DNS server listed in `/etc/resolv.conf` |
+| Local DNS / cache | Answers straight away if it already knows |
+| Recursive resolver | Does the legwork of asking around |
+| Root server | Points to the right top-level domain (.com, .au) |
+| TLD server | Points to the domain's own DNS server |
+| Authoritative server | Gives the real answer |
+
+- **TTL (Time To Live):** how many seconds an answer may be cached (my `dig` result showed 296).
+- **UDP 53** for normal lookups; **TCP 53** for big answers and **zone transfers**.
+
+### Record types
+
+| Record | Maps |
+|---|---|
+| A | Name → IPv4 address |
+| AAAA | Name → IPv6 address |
+| CNAME | Name → another name (alias) |
+| MX | Domain → its mail server |
+| PTR | IP → name (reverse lookup) |
+| NS | Domain → its DNS servers |
+
+```bash
+cat /etc/resolv.conf     # which DNS server this machine asks
+dig google.com           # ask DNS and show the answer + TTL
+dig +trace google.com    # walk the whole path: root → .com → google.com
+```
+
+On the Mac: `nslookup google.com`
+
+**My real DNS problem:** pve01 could `ping 8.8.8.8` but not `ping google.com` → the internet was fine, only DNS was broken (it was temporary while fw01's home IP changed). Test by **number first, then by name**.
+
+---
+
+## 37. Hosts, Clients and Servers
+
+| Term | Meaning |
+|---|---|
+| **Host** | Any device with an IP address (PC, server, phone, router) |
+| **Client** | The one **asking** for a service |
+| **Server** | The one **answering** |
+
+One host can be **both**: fw01 is a DHCP/DNS **server**, but a **client** when it runs `apt update`.
+
+```text
+Client (asks)        Server (answers)
+Mac (Finder)   ─SMB→   nas01 (port 445)
+Browser      ─HTTPS→   pve01 (port 8006)
+Laptop        ─DHCP→   fw01 (dnsmasq)
+```
+
+In virtualisation, the **host** is the physical machine (pve01) and the VMs/containers are **guests**.
+
+---
+
+## 38. Does a Layer 2 Switch Have an IP Address?
+
+A Layer 2 switch **doesn't need an IP to switch**: it forwards frames using **MAC addresses**. But **managed** switches get **one IP for management** (so admins can SSH in or open its web page).
+
+| Switch type | IP address? |
+|---|---|
+| Unmanaged | None |
+| Managed Layer 2 | One, for management (an SVI) |
+| Layer 3 switch | Many, one per VLAN (it can route) |
+
+```text
+Switch(config)# interface vlan 1
+!  SVI = Switched Virtual Interface (a virtual port for VLAN 1)
+Switch(config-if)# ip address 192.168.50.5 255.255.255.0
+Switch(config-if)# no shutdown
+Switch(config-if)# exit
+Switch(config)# ip default-gateway 192.168.50.1
+!  a Layer 2 switch uses ip default-gateway, not ip route
+```
+
+**Same idea in my lab:** fw01's `br0` bridge forwards frames like a switch, and also has an IP (192.168.0.5) for management. pve01's `vmbr0` is a virtual switch that also carries pve01's IP (192.168.50.10).
+
+---
+
+## 39. Cisco ASA
+
+**ASA = Adaptive Security Appliance**: Cisco's **firewall**.
+
+- **Stateful firewall:** remembers connections, so replies come back automatically
+- **VPN:** site-to-site, and remote-access VPNs for staff working from home
+- **NAT**
+- Newer line: **Cisco Secure Firewall** (formerly Firepower), a **next-generation firewall (NGFW)** with IPS and app awareness
+
+My WatchGuard (fw01) did the same job before I turned it into Linux: nftables rules = ACLs, masquerade = NAT, inside (`ens32`) vs outside (`br0`).
