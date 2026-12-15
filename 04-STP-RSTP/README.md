@@ -1109,7 +1109,7 @@ Both technologies use the word **cost**, but they solve different problems.
 
 This distinction is important because seeing the word `cost` does not automatically mean routing.
 
-My original notes specifically compared OSPF cost with STP cost to reinforce this distinction. :contentReference[oaicite:1]{index=1}
+My original notes specifically compared OSPF cost with STP cost to reinforce this distinction. 
 
 ---
 
