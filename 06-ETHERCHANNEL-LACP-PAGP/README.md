@@ -585,6 +585,7 @@ mode on
 No LACP / PAgP Negotiation
         ↓
 Compatible Configuration Required
+```
 Later in the lab, I moved from static EtherChannel to **dynamic EtherChannel using LACP and PAgP**, where negotiation modes determine whether the channel can form.
 
 > **Lab lesson:** By bundling `Fa0/1-4` into `Port-Channel1`, I changed four independent physical Layer 2 links into one logical EtherChannel. This allowed me to see directly how EtherChannel and STP work together rather than treating them as unrelated technologies.
@@ -1493,13 +1494,3 @@ PAgP → desirable / auto
 The biggest practical lesson was that several physical Ethernet links can operate together as one logical connection, but the physical interfaces still need compatible settings and the resulting bundle must be verified rather than assumed to be working.
 
 > **Final takeaway:** EtherChannel provides bandwidth aggregation and redundancy by combining compatible physical links into one logical Port-Channel, while protocols such as LACP and PAgP determine how dynamic bundles are negotiated.
-
-
-
-
-
-
-
-
-
-
