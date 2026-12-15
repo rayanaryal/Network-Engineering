@@ -53,6 +53,7 @@ VLAN 50 - NEW_VLAN
    [TRUNK]                                        [TRUNK]
       |                                              |
      R1 ----------- 11.0.0.0/30 ------------------- R2
+```
 
 
 ## IP Addressing and VLAN Plan
@@ -606,23 +607,3 @@ After extending VLAN 50 across the complete Layer 2 path and verifying its Route
 The key troubleshooting principle demonstrated by this lab is:
 
 > **When an existing network works but a newly added VLAN does not, trace the new VLAN's complete path from the access port to its Layer 3 gateway and verify every trunk along that path.**
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
