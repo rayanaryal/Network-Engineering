@@ -687,18 +687,15 @@ The two models have similar purposes but different structures.
 ### General Mapping
 
 ```text
-OSI                         TCP/IP
-
-Application ┐
-Presentation ├──────────→  Application
-Session     ┘
-
-Transport   ─────────────→  Transport
-
-Network     ─────────────→  Internet
-
-Data Link   ┐
-Physical    ┘────────────→  Network Access
+OSI (7)            TCP/IP 5-layer           TCP/IP 4-layer
+7 Application ┐
+6 Presentation├──► 5 Application  ───────►  4 Application
+5 Session     ┘
+4 Transport   ───► 4 Transport    ───────►  3 Transport
+3 Network     ───► 3 Network      ───────►  2 Internet
+2 Data Link   ───► 2 Data Link    ┐
+                   (Local Network)├──────►  1 Network Access
+1 Physical    ───► 1 Physical     ┘
 ```
 
 The TCP/IP model therefore combines some of the functions represented by separate OSI layers.
